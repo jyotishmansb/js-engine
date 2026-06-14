@@ -44,8 +44,10 @@ class Parser {
     void semi(){match(TSEMI);}
     bool isAsgn(){return at(TASSIGN)||at(TPLUSEQ)||at(TMINUSEQ)||at(TSTAREQ)||at(TSLASHEQ)||at(TPERCEQ);}
 
+    // Program is the root node: a list of statements until end-of-file.
     NP parseProgram(){auto n=mn(NProgram);while(!at(TEOF))n->stmts.push_back(parseStmt());return n;}
 
+    // Parses top-level and block-level statements such as loops, conditionals, and declarations.
     NP parseStmt(){
         if(at(TLBRACE))return parseBlock();
         if(at(TLET)||at(TCONST)||at(TVAR))return parseVarDecl();
@@ -62,8 +64,10 @@ class Parser {
         auto n=mn(NExprStmt);n->arg=parseExpr();semi();return n;
     }
 
+    // A block creates a grouped statement list, later evaluated with a child environment.
     NP parseBlock(){expect(TLBRACE);auto n=mn(NBlock);while(!at(TRBRACE)&&!at(TEOF))n->stmts.push_back(parseStmt());expect(TRBRACE);return n;}
 
+    // Parses let/const/var declarations, including comma-separated declarations.
     NP parseVarDecl(){
         auto n=mn(NVarDecl);n->kind=adv().val;
         do{Node::VD d;d.name=expect(TID).val;d.init=match(TASSIGN)?parseAssign():nullptr;n->decls.push_back(d);}while(match(TCOMMA));
@@ -115,6 +119,7 @@ class Parser {
 
     NP parseExpr(){return parseAssign();}
 
+    // Assignment is right-associative, so expressions like a = b = 1 work.
     NP parseAssign(){
         auto l=parseTernary();
         if(isAsgn()){auto n=mn(NAssign);n->op=adv().val;n->left=l;n->right=parseAssign();return n;}
@@ -231,6 +236,7 @@ class Parser {
         throw runtime_error("Unexpected: '"+cur().val+"'");
     }
 
+    // Parses object literals, including shorthand properties, methods, and spread.
     NP parseObjLit(){
         adv();auto n=mn(NObj);
         while(!at(TRBRACE)&&!at(TEOF)){
@@ -254,5 +260,7 @@ class Parser {
 
 public:
     Parser(const vector<Tok>&t):ts(t){}
+
+    // Entry point used by main.cpp after lexing.
     NP parse(){return parseProgram();}
 };

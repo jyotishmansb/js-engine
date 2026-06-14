@@ -22,6 +22,7 @@ enum ValType {
 
 struct Env;
 
+// Runtime representation for every JavaScript value handled by the interpreter.
 struct Val {
     ValType type = VUndef;
     double num = 0;
@@ -63,6 +64,7 @@ struct Val {
         return v;
     }
     
+    // Implements JavaScript-style truthiness for if, loops, &&, ||, and Boolean().
     bool isTruthy() const {
         if (type == VUndef || type == VNull) return false;
         if (type == VBool) return bval;
@@ -71,6 +73,7 @@ struct Val {
         return true;
     }
     
+    // Converts values using JavaScript-like string conversion rules.
     string toString() const {
         if (type == VUndef) return "undefined";
         if (type == VNull) return "null";
@@ -97,6 +100,7 @@ struct Val {
         return "";
     }
     
+    // Converts values using JavaScript-like numeric coercion rules.
     double toNumber() const {
         if (type == VUndef) return numeric_limits<double>::quiet_NaN();
         if (type == VNull) return 0;
@@ -121,6 +125,7 @@ struct Val {
     }
 };
 
+// Strict equality for === and !==.
 inline bool strictEqual(const Val& a, const Val& b) {
     if (a.type != b.type) return false;
     if (a.type == VUndef || a.type == VNull) return true;
@@ -139,6 +144,7 @@ inline bool strictEqual(const Val& a, const Val& b) {
 
 inline bool looseEqual(const Val& a, const Val& b);
 
+// Loose equality for == and !=, including basic JS coercion behavior.
 inline bool looseEqual(const Val& a, const Val& b) {
     if (a.type == b.type) return strictEqual(a, b);
     if ((a.type == VNull && b.type == VUndef) || (a.type == VUndef && b.type == VNull)) return true;
@@ -151,6 +157,7 @@ inline bool looseEqual(const Val& a, const Val& b) {
     return false;
 }
 
+// Shared comparison helper for <, >, <=, and >=.
 inline bool compareLessThan(const Val& a, const Val& b) {
     if (a.type == VStr && b.type == VStr) return a.str < b.str;
     return a.toNumber() < b.toNumber();

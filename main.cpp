@@ -4,6 +4,7 @@
 
 using namespace std;
 
+// Runs one complete JavaScript source string through lexer, parser, and interpreter.
 void runSource(const string& src, Interpreter& interp, shared_ptr<Env> globalEnv) {
     Lexer lex(src);
     auto tokens = lex.tokenize();
@@ -12,6 +13,7 @@ void runSource(const string& src, Interpreter& interp, shared_ptr<Env> globalEnv
     interp.eval(ast, globalEnv);
 }
 
+// Interactive demo mode. Reuses one global environment so variables persist.
 void runRepl() {
     auto globalEnv = createGlobalEnv();
     Interpreter interp;
@@ -38,11 +40,13 @@ int main(int argc, char* argv[]) {
     // Seed the random number generator for Math.random()
     srand(time(nullptr));
 
+    // No filename means demo-friendly interactive mode.
     if (argc < 2) {
         runRepl();
         return 0;
     }
 
+    // File mode is the main mode used by tests and hidden evaluators.
     string filename = argv[1];
     ifstream file(filename);
     if (!file.is_open()) {

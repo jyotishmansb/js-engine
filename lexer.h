@@ -22,6 +22,8 @@ class Lexer {
     char c(){return p<s.size()?s[p]:0;}
     char pk(){return p+1<s.size()?s[p+1]:0;}
     void adv(){p++;}
+
+    // Skips whitespace and both single-line and block comments.
     void skip(){
         while(p<s.size()){
             if(isspace((unsigned char)c()))adv();
@@ -55,6 +57,8 @@ class Lexer {
     }
 public:
     Lexer(const string&src):s(src){}
+
+    // Converts raw JavaScript source code into a token stream for the parser.
     vector<Tok> tokenize(){
         vector<Tok>ts;
         while(p<s.size()){

@@ -7,6 +7,7 @@
 
 using namespace std;
 
+// Lexical scope chain for variables. Each block/function can point to a parent.
 struct Env {
     shared_ptr<Env> parent;
     unordered_map<string, Val> vars;
@@ -14,11 +15,13 @@ struct Env {
     
     Env(shared_ptr<Env> p = nullptr) : parent(p) {}
     
+    // Defines a new variable in the current scope.
     void define(const string& name, Val v, bool cnst = false) {
         vars[name] = v;
         isConst[name] = cnst;
     }
     
+    // Assigns to the nearest existing variable, while protecting const bindings.
     void assign(const string& name, Val v) {
         auto cur = this;
         while (cur) {
@@ -36,6 +39,7 @@ struct Env {
         getGlobal()->define(name, v);
     }
     
+    // Looks up a variable by walking from current scope to global scope.
     Val lookup(const string& name) {
         auto cur = this;
         while (cur) {
@@ -47,6 +51,7 @@ struct Env {
     }
     
 private:
+    // Finds the root environment for implicit global assignment.
     Env* getGlobal() {
         Env* cur = this;
         while (cur->parent) {

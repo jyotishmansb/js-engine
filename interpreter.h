@@ -14,7 +14,9 @@ struct ReturnSignal { Val val; };
 struct BreakSignal {};
 struct ContinueSignal {};
 
+// Walks the AST and executes each JavaScript construct.
 class Interpreter {
+    // Evaluates arithmetic, comparison, equality, in, and instanceof operators.
     Val evalBin(NP node, shared_ptr<Env> env) {
         Val l = eval(node->left, env);
         Val r = eval(node->right, env);
@@ -52,6 +54,7 @@ class Interpreter {
         throw runtime_error("Unknown binary operator: " + op);
     }
     
+    // Evaluates unary operators such as !, +, -, and typeof.
     Val evalUn(NP node, shared_ptr<Env> env) {
         Val arg = eval(node->arg, env);
         if (node->op == "!") return Val::Boolean(!arg.isTruthy());
@@ -70,6 +73,7 @@ class Interpreter {
         throw runtime_error("Unknown unary operator: " + node->op);
     }
     
+    // Handles assignment to variables and object/array members.
     Val evalAssign(NP node, shared_ptr<Env> env) {
         Val r = eval(node->right, env);
         string op = node->op;
@@ -143,6 +147,7 @@ class Interpreter {
         throw runtime_error("Invalid left-hand side in assignment");
     }
     
+    // Handles prefix/postfix ++ and -- for variables and members.
     Val evalUpdate(NP node, shared_ptr<Env> env) {
         string op = node->op;
         bool prefix = node->prefix;
@@ -187,6 +192,7 @@ class Interpreter {
         throw runtime_error("Invalid operand in update expression");
     }
     
+    // Implements short-circuit behavior for && and ||.
     Val evalLogic(NP node, shared_ptr<Env> env) {
         Val l = eval(node->left, env);
         if (node->op == "||") {
@@ -205,6 +211,7 @@ class Interpreter {
         return eval(node->alt, env);
     }
     
+    // Evaluates function calls and expands spread arguments.
     Val evalCall(NP node, shared_ptr<Env> env) {
         Val callee = eval(node->callee, env);
         vector<Val> args;
@@ -223,6 +230,7 @@ class Interpreter {
         return callFunction(callee, args);
     }
     
+    // Reads properties from arrays, strings, numbers, objects, and functions.
     Val evalMember(NP node, shared_ptr<Env> env) {
         Val objVal = eval(node->obj, env);
         string propName = node->computed ? eval(node->prop, env).toString() : node->prop->name;
@@ -258,6 +266,7 @@ class Interpreter {
         return Val::Undefined();
     }
     
+    // Handles new Date(...) and other native constructors.
     Val evalNew(NP node, shared_ptr<Env> env) {
         Val callee = eval(node->callee, env);
         vector<Val> args;
@@ -277,6 +286,7 @@ class Interpreter {
         throw runtime_error("new called on non-constructor");
     }
     
+    // Builds array literals and expands spread elements.
     Val evalArr(NP node, shared_ptr<Env> env) {
         vector<Val> elems;
         for (auto& el : node->elems) {
@@ -296,6 +306,7 @@ class Interpreter {
         return Val::Array(elems);
     }
     
+    // Builds object literals, including computed keys and spread properties.
     Val evalObj(NP node, shared_ptr<Env> env) {
         Val obj = Val::Object();
         for (auto& prop : node->props) {
@@ -344,6 +355,7 @@ class Interpreter {
         return Val::Undefined();
     }
     
+    // Evaluates a block inside a child lexical environment.
     Val evalBlock(NP node, shared_ptr<Env> env) {
         auto blockEnv = make_shared<Env>(env);
         for (auto& stmt : node->stmts) {
@@ -352,6 +364,7 @@ class Interpreter {
         return Val::Undefined();
     }
     
+    // Runs classic for(init; test; update) loops.
     Val evalFor(NP node, shared_ptr<Env> env) {
         auto loopEnv = make_shared<Env>(env);
         if (node->init) {
@@ -376,6 +389,7 @@ class Interpreter {
         return Val::Undefined();
     }
     
+    // Runs for..in over object keys or array indexes.
     Val evalForIn(NP node, shared_ptr<Env> env) {
         Val objVal = eval(node->iterObj, env);
         vector<string> keys;
@@ -399,6 +413,7 @@ class Interpreter {
         return Val::Undefined();
     }
     
+    // Runs for..of over array values or string characters.
     Val evalForOf(NP node, shared_ptr<Env> env) {
         Val objVal = eval(node->iterObj, env);
         vector<Val> values;
@@ -424,6 +439,7 @@ class Interpreter {
         return Val::Undefined();
     }
     
+    // Runs while loops, including break and continue control flow.
     Val evalWhile(NP node, shared_ptr<Env> env) {
         while (true) {
             Val cond = eval(node->test, env);
@@ -439,6 +455,7 @@ class Interpreter {
         return Val::Undefined();
     }
     
+    // Runs do..while loops at least once.
     Val evalDoWhile(NP node, shared_ptr<Env> env) {
         while (true) {
             try {
@@ -454,6 +471,7 @@ class Interpreter {
         return Val::Undefined();
     }
     
+    // Evaluates switch cases with fall-through until break.
     Val evalSwitch(NP node, shared_ptr<Env> env) {
         Val testVal = eval(node->test, env);
         auto switchEnv = make_shared<Env>(env);
@@ -490,6 +508,7 @@ class Interpreter {
         return Val::Undefined();
     }
     
+    // Stores a function declaration in the current environment.
     Val evalFuncDecl(NP node, shared_ptr<Env> env) {
         Val fn = Val::Func(node->params, node->body, env, false, false);
         env->define(node->fname, fn);
@@ -497,6 +516,7 @@ class Interpreter {
     }
 
 public:
+    // Invokes either a native C++ built-in or a user-defined JavaScript function.
     Val callFunction(const Val& fn, const vector<Val>& args) {
         if (fn.type == VNative) {
             return fn.native(args);
@@ -534,6 +554,7 @@ public:
         throw runtime_error("Called a non-callable value");
     }
     
+    // Main AST dispatcher. Every node type eventually comes through here.
     Val eval(NP node, shared_ptr<Env> env) {
         if (!node) return Val::Undefined();
         

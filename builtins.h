@@ -16,6 +16,7 @@
 
 using namespace std;
 
+// Creates array methods on demand, bound to the array storage they operate on.
 inline Val getArrayMethod(const string& propName, const shared_ptr<vector<Val>>& arrayPtr, const function<Val(const Val&, const vector<Val>&)>& callFn) {
     if (propName == "push") {
         return Val::Native([arrayPtr](const vector<Val>& args) {
@@ -230,6 +231,7 @@ inline Val getArrayMethod(const string& propName, const shared_ptr<vector<Val>>&
     return Val::Undefined();
 }
 
+// Creates string methods on demand, bound to the current string value.
 inline Val getStringMethod(const string& propName, const string& s) {
     if (propName == "split") {
         return Val::Native([s](const vector<Val>& args) {
@@ -380,6 +382,7 @@ inline Val getStringMethod(const string& propName, const string& s) {
     return Val::Undefined();
 }
 
+// Creates number methods on demand, such as toString() and toFixed().
 inline Val getNumberMethod(const string& propName, double n) {
     if (propName == "toString") {
         return Val::Native([n](const vector<Val>& args) {
@@ -400,6 +403,7 @@ inline Val getNumberMethod(const string& propName, double n) {
     return Val::Undefined();
 }
 
+// Builds the initial global scope with console, Math, Date, and conversion helpers.
 inline shared_ptr<Env> createGlobalEnv() {
     auto env = make_shared<Env>();
     
